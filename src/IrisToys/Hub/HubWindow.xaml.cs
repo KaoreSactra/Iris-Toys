@@ -1,0 +1,90 @@
+using System.Windows;
+using System.Windows.Controls;
+
+namespace IrisToys;
+
+/// <summary>Central do app: um cartão por ferramenta.</summary>
+public partial class HubWindow : Window
+{
+    private readonly App _app;
+
+    public HubWindow(App app)
+    {
+        _app = app;
+        InitializeComponent();
+        WindowTheme.DarkTitle(this);
+        Activated += (_, _) => Refresh(); // o estado pode ter mudado pela bandeja ou por atalho
+        Refresh();
+    }
+
+    public void Refresh()
+    {
+        static string Hint(string? shortcut, string fallback) =>
+            shortcut is null ? fallback : $"Atalho: {shortcut}";
+
+        QuickHint.Text = Hint(_app.QuickShortcut, "Suas ferramentas do dia a dia.");
+        ColorHint.Text = Hint(_app.PickerShortcut, "Copie qualquer cor da tela.");
+        RulerHint.Text = Hint(_app.RulerShortcut, "Meça qualquer coisa na tela.");
+        ZonesOn.IsChecked = !_app.ZonesPaused;
+        Startup.IsChecked = App.StartsWithWindows();
+
+        LayoutChips.Children.Clear();
+        foreach (var layout in _app.Zones.Layouts)
+        {
+            var name = layout.Name;
+            var active = name == _app.Zones.ActiveLayout.Name;
+            var chip = new Button
+            {
+                Content = new TextBlock { Text = name },
+                Padding = new Thickness(12, 5, 12, 5),
+                Margin = new Thickness(0, 0, 6, 6),
+            };
+            if (active) chip.Style = (Style)FindResource("Primary");
+            chip.Margin = new Thickness(0, 0, 6, 6);
+            chip.Click += (_, _) =>
+            {
+                _app.UseLayout(name);
+                Refresh();
+            };
+            LayoutChips.Children.Add(chip);
+        }
+
+        RecentColors.Children.Clear();
+        foreach (var rgb in _app.Colors.History.Take(12))
+        {
+            var text = ColorText.Format(rgb, _app.Colors.Format);
+            var swatch = new Button
+            {
+                Width = 34,
+                Height = 34,
+                Padding = new Thickness(0),
+                Margin = new Thickness(0, 0, 6, 6),
+                Background = Theme.Brush(ColorText.Format(rgb, ColorFormat.Hex)),
+                ToolTip = $"Copiar {text}",
+            };
+            System.Windows.Automation.AutomationProperties.SetName(swatch, $"Copiar {text}");
+            swatch.Click += (_, _) =>
+                ColorStatus.Text = ClipboardText.TryCopy(text) ? $"Copiado: {text}" : "Área de transferência ocupada.";
+            RecentColors.Children.Add(swatch);
+        }
+    }
+
+    // As ferramentas de tela fecham a central para ela não sair na foto.
+    private void Pick_Click(object sender, RoutedEventArgs e)
+    {
+        Close();
+        _app.PickColor();
+    }
+
+    private void Measure_Click(object sender, RoutedEventArgs e)
+    {
+        Close();
+        _app.MeasureScreen();
+    }
+
+    private void Quick_Click(object sender, RoutedEventArgs e) => _app.ShowQuickBar();
+    private void Palettes_Click(object sender, RoutedEventArgs e) => _app.ShowColors();
+    private void EditZones_Click(object sender, RoutedEventArgs e) => _app.OpenEditor();
+    private void ZonesOn_Click(object sender, RoutedEventArgs e) => _app.ZonesPaused = ZonesOn.IsChecked != true;
+    private void Startup_Click(object sender, RoutedEventArgs e) => App.SetStartWithWindows(Startup.IsChecked == true);
+}

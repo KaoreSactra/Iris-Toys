@@ -1,0 +1,98 @@
+<Window x:Class="IrisToys.ZonesEditorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Iris Toys · Zonas" Width="1120" Height="720" MinWidth="940" MinHeight="620"
+        WindowStartupLocation="CenterScreen" Background="{StaticResource Bg}" Foreground="{StaticResource Text}">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="260"/>
+            <ColumnDefinition/>
+        </Grid.ColumnDefinitions>
+
+        <DockPanel Background="{StaticResource Night}">
+            <TextBlock DockPanel.Dock="Top" Text="Zonas" FontFamily="{StaticResource Display}" FontSize="28"
+                       Foreground="{StaticResource OnNight}" Margin="20,20,20,4"/>
+            <TextBlock DockPanel.Dock="Top" Text="Segure Shift ao arrastar uma janela." TextWrapping="Wrap"
+                       Foreground="{StaticResource OnNightMuted}" Margin="20,0,20,16"/>
+            <StackPanel DockPanel.Dock="Bottom" Margin="20,8,12,12">
+                <TextBlock Text="Novo layout" Foreground="{StaticResource OnNightMuted}" Margin="0,0,0,8"/>
+                <WrapPanel>
+                    <Button Content="Principal" Click="NewFocus_Click"/>
+                    <Button Content="Colunas" Click="NewColumns_Click"/>
+                    <Button Content="Grade" Click="NewGrid_Click"/>
+                    <Button Content="Duplicar" Click="Duplicate_Click"/>
+                    <Button x:Name="DeleteButton" Content="Excluir" Click="Delete_Click"/>
+                </WrapPanel>
+            </StackPanel>
+            <ListBox x:Name="LayoutList" Margin="12,0" Background="Transparent" BorderThickness="0"
+                     Foreground="{StaticResource OnNight}" FontSize="15" DisplayMemberPath="Name"
+                     SelectionChanged="LayoutList_SelectionChanged"/>
+        </DockPanel>
+
+        <Grid Grid.Column="1" Margin="24">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <DockPanel Margin="0,0,0,12">
+                <TextBlock Text="Nome" VerticalAlignment="Center" Foreground="{StaticResource Muted}" Margin="0,0,10,0"/>
+                <TextBox x:Name="NameBox" Padding="10,7" MaxLength="40" BorderBrush="{StaticResource Line}"
+                         TextChanged="NameBox_TextChanged"/>
+            </DockPanel>
+
+            <WrapPanel Grid.Row="1">
+                <Button Style="{StaticResource IconButton}" Tag="&#xE710;" Content="Nova zona" Click="AddZone_Click" ToolTip="Nova zona por cima das outras"/>
+                <Button Style="{StaticResource IconButton}" Tag="&#xE8C8;" Content="Duplicar zona" Click="DuplicateZone_Click" ToolTip="Ctrl+D"/>
+                <Button Style="{StaticResource IconButton}" Tag="&#xE74D;" Content="Apagar zona" Click="DeleteZone_Click" ToolTip="Delete"/>
+                <Button Style="{StaticResource IconButton}" Tag="◫" Content="Dividir em colunas" Click="SplitColumns_Click"/>
+                <Button Style="{StaticResource IconButton}" Tag="⊟" Content="Dividir em linhas" Click="SplitRows_Click"/>
+                <Button Style="{StaticResource IconButton}" Tag="&#xE71B;" Content="Juntar" Click="Merge_Click" ToolTip="Junta com a vizinha de mesmo tamanho"/>
+                <Button x:Name="UndoButton" Style="{StaticResource IconButton}" Tag="&#xE7A7;" Content="Desfazer" Click="Undo_Click" ToolTip="Ctrl+Z"/>
+                <Button x:Name="RedoButton" Style="{StaticResource IconButton}" Tag="&#xE7A6;" Content="Refazer" Click="Redo_Click" ToolTip="Ctrl+Y"/>
+            </WrapPanel>
+
+            <Border Grid.Row="2" Margin="0,4" Background="{StaticResource Night}" CornerRadius="18" Padding="14">
+            <Viewbox>
+                <Canvas x:Name="Preview" Background="{StaticResource Night}" Focusable="True" FocusVisualStyle="{x:Null}"
+                        MouseLeftButtonDown="Preview_MouseDown" MouseMove="Preview_MouseMove"
+                        MouseLeftButtonUp="Preview_MouseUp" LostMouseCapture="Preview_LostCapture"
+                        KeyDown="Preview_KeyDown"/>
+            </Viewbox>
+            </Border>
+
+            <StackPanel Grid.Row="3" Margin="0,10,0,0">
+                <Border Background="{StaticResource Field}" BorderBrush="{StaticResource Line}" BorderThickness="1"
+                        CornerRadius="14" Padding="14,8">
+                <WrapPanel x:Name="Fields">
+                    <TextBlock x:Name="ZoneTitle" VerticalAlignment="Center" FontWeight="Bold" Margin="0,0,14,0"/>
+                    <TextBlock Text="X %" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <TextBox x:Name="XBox" Width="56" Padding="6,4" Margin="0,0,12,0" Tag="X"/>
+                    <TextBlock Text="Y %" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <TextBox x:Name="YBox" Width="56" Padding="6,4" Margin="0,0,12,0" Tag="Y"/>
+                    <TextBlock Text="Largura %" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <TextBox x:Name="WBox" Width="56" Padding="6,4" Margin="0,0,12,0" Tag="W"/>
+                    <TextBlock Text="Altura %" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <TextBox x:Name="HBox" Width="56" Padding="6,4" Tag="H"/>
+                </WrapPanel>
+                </Border>
+                <TextBlock TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="0,8,0,0"
+                           Text="Arraste a zona para mover e as alças para redimensionar. Elas grudam nas bordas; segure Alt para soltar. Setas movem (Shift: passos maiores), Tab troca de zona. Onde houver sobreposição, a janela vai para a menor."/>
+            </StackPanel>
+
+            <DockPanel Grid.Row="4" Margin="0,12,0,0">
+                <Button DockPanel.Dock="Right" Content="Salvar e usar" Click="Save_Click" Margin="0"
+                        Style="{StaticResource Primary}" Padding="22,10"/>
+                <TextBlock Text="Espaço entre zonas" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                <Slider x:Name="GapSlider" Width="180" Minimum="0" Maximum="48" TickFrequency="2"
+                        IsSnapToTickEnabled="True" VerticalAlignment="Center" ValueChanged="Gap_ValueChanged"/>
+                <TextBlock x:Name="GapText" VerticalAlignment="Center" Margin="10,0,0,0" MinWidth="48"/>
+                <TextBlock x:Name="Status" VerticalAlignment="Center" Margin="12,0" Foreground="{StaticResource Muted}"
+                           TextTrimming="CharacterEllipsis"/>
+            </DockPanel>
+        </Grid>
+    </Grid>
+</Window>

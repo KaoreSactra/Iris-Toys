@@ -1,0 +1,83 @@
+<Window x:Class="IrisToys.HubWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Iris Toys" Width="980" SizeToContent="Height" ResizeMode="CanMinimize"
+        WindowStartupLocation="CenterScreen" Background="{StaticResource Bg}" Foreground="{StaticResource Text}">
+    <StackPanel>
+        <Border Padding="28,22">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#1D2150" Offset="0"/>
+                    <GradientStop Color="#100E26" Offset="0.55"/>
+                    <GradientStop Color="#3D2466" Offset="1"/>
+                </LinearGradientBrush>
+            </Border.Background>
+            <DockPanel>
+                <Button x:Name="QuickButton" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="0"
+                        Click="Quick_Click" Content="Seletor rápido"/>
+                <StackPanel>
+                    <TextBlock Text="Iris Toys" FontFamily="{StaticResource Display}" FontSize="34"
+                               Foreground="{StaticResource OnNight}"/>
+                    <TextBlock x:Name="QuickHint" Foreground="{StaticResource OnNightMuted}"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <Grid Margin="20,20,20,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition/>
+                <ColumnDefinition/>
+                <ColumnDefinition/>
+            </Grid.ColumnDefinitions>
+
+            <Border Style="{StaticResource Card}">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top">
+                        <TextBlock Style="{StaticResource CardIcon}" Text="&#xF0E2;"/>
+                        <TextBlock Style="{StaticResource CardTitle}" Text="Zonas"/>
+                        <TextBlock Style="{StaticResource CardText}" Text="Segure Shift ao arrastar uma janela para encaixar."/>
+                    </StackPanel>
+                    <StackPanel DockPanel.Dock="Bottom">
+                        <CheckBox x:Name="ZonesOn" Content="Ativadas" Click="ZonesOn_Click" Margin="0,0,0,12"/>
+                        <Button Content="Editar layouts" Style="{StaticResource Primary}" Click="EditZones_Click" Margin="0"/>
+                    </StackPanel>
+                    <WrapPanel x:Name="LayoutChips" VerticalAlignment="Top"/>
+                </DockPanel>
+            </Border>
+
+            <Border Grid.Column="1" Style="{StaticResource Card}">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top">
+                        <TextBlock Style="{StaticResource CardIcon}" Text="&#xEF3C;"/>
+                        <TextBlock Style="{StaticResource CardTitle}" Text="Seletor de cores"/>
+                        <TextBlock Style="{StaticResource CardText}" x:Name="ColorHint"/>
+                    </StackPanel>
+                    <StackPanel DockPanel.Dock="Bottom">
+                        <Button Content="Histórico e paletas" Click="Palettes_Click" Margin="0,0,0,8"/>
+                        <Button Content="Escolher cor" Style="{StaticResource Primary}" Click="Pick_Click" Margin="0"/>
+                    </StackPanel>
+                    <StackPanel>
+                        <WrapPanel x:Name="RecentColors"/>
+                        <TextBlock x:Name="ColorStatus" FontSize="12" Foreground="{StaticResource Muted}"/>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <Border Grid.Column="2" Style="{StaticResource Card}">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top">
+                        <TextBlock Style="{StaticResource CardIcon}" Text="&#xED5E;"/>
+                        <TextBlock Style="{StaticResource CardTitle}" Text="Régua de tela"/>
+                        <TextBlock Style="{StaticResource CardText}" x:Name="RulerHint"/>
+                    </StackPanel>
+                    <Button DockPanel.Dock="Bottom" Content="Medir agora" Style="{StaticResource Primary}"
+                            Click="Measure_Click" Margin="0"/>
+                    <TextBlock Style="{StaticResource CardText}"
+                               Text="Clique fixa a medida. Arraste para medir uma área. Teclas 1, 2 e 3 trocam o modo."/>
+                </DockPanel>
+            </Border>
+        </Grid>
+
+        <CheckBox x:Name="Startup" Content="Iniciar com o Windows" Click="Startup_Click" Margin="28,8,28,20"/>
+    </StackPanel>
+</Window>

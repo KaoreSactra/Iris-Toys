@@ -46,7 +46,7 @@ dotnet run --project src/IrisToys
 ./scripts/install.ps1
 ```
 
-Instala em `%LOCALAPPDATA%\Programs\IrisToys`. As configurações das zonas ficam em `%APPDATA%\IrisToys\zones.json`.
+Instala em `%LOCALAPPDATA%\Programs\IrisToys`, cria o atalho no Menu Iniciar e liga o início com o Windows (use `-NoStartup` para não ligar). As configurações das zonas ficam em `%APPDATA%\IrisToys\zones.json`.
 
 ## Estrutura
 

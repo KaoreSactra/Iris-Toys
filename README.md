@@ -51,3 +51,7 @@ Instala em `%LOCALAPPDATA%\Programs\IrisToys`, cria o atalho no Menu Iniciar e l
 ## Estrutura
 
 Cada função fica na própria pasta em `src/IrisToys` (`Zones/`, `Colors/`, `Ruler/`; `Capture/` é a base das duas últimas e `Hub/` é a central, o seletor rápido e o menu). `App.xaml.cs` cuida da bandeja e liga as funções.
+
+## Licença
+
+Código sob a [licença MIT](LICENSE). A fonte Marcellus é distribuída sob a [SIL Open Font License](src/IrisToys/Assets/Fonts/OFL.txt).

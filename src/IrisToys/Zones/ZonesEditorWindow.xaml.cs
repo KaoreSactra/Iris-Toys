@@ -49,8 +49,12 @@ public partial class ZonesEditorWindow : Window
         InitializeComponent();
         WindowTheme.DarkTitle(this);
 
-        // Prévia na proporção do monitor principal.
+        // O quadro tem a proporção do monitor principal; as zonas valem na área sem a barra de tarefas.
         var area = SystemParameters.WorkArea;
+        ScreenArea.Width = SystemParameters.PrimaryScreenWidth;
+        ScreenArea.Height = SystemParameters.PrimaryScreenHeight;
+        Preview.Margin = new Thickness(area.Left, area.Top, 0, 0);
+        Height = Math.Min(Height, area.Height - 24);
         Preview.Width = area.Width;
         Preview.Height = area.Height;
 
@@ -98,10 +102,8 @@ public partial class ZonesEditorWindow : Window
     protected override void OnClosing(CancelEventArgs e)
     {
         base.OnClosing(e);
-        if (State() == _savedState) return;
-        var answer = MessageBox.Show(this, "Fechar sem salvar as mudanças?", "Iris Toys",
-            MessageBoxButton.YesNo, MessageBoxImage.Question);
-        e.Cancel = answer != MessageBoxResult.Yes;
+        if (State() == _savedState || ((App)Application.Current).TurningOff) return;
+        e.Cancel = !Dialogs.Ask("Fechar sem salvar as mudanças?", "Fechar sem salvar", this);
     }
 
     // ----- layouts -----
@@ -158,9 +160,7 @@ public partial class ZonesEditorWindow : Window
     private void Delete_Click(object sender, RoutedEventArgs e)
     {
         if (_draft.Layouts.Count <= 1) return;
-        var answer = MessageBox.Show(this, $"Excluir o layout \"{_layout.Name}\"?", "Iris Toys",
-            MessageBoxButton.YesNo, MessageBoxImage.Question);
-        if (answer != MessageBoxResult.Yes) return;
+        if (!Dialogs.Ask($"Excluir o layout \"{_layout.Name}\"?", "Excluir", this)) return;
 
         var index = _draft.Layouts.IndexOf(_layout);
         _draft.Layouts.RemoveAt(index);

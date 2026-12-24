@@ -55,7 +55,7 @@ public partial class ColorWindow : Window
                 Text = format.ToString().ToUpperInvariant(),
                 Width = 48,
                 VerticalAlignment = VerticalAlignment.Center,
-                Foreground = Theme.Brush("#5D5675"),
+                Foreground = (Brush)FindResource("Muted"),
             };
             row.Children.Add(copy);
             row.Children.Add(name);
@@ -63,9 +63,8 @@ public partial class ColorWindow : Window
             {
                 Text = text,
                 IsReadOnly = true,
-                Padding = new Thickness(8, 5, 8, 5),
-                BorderBrush = Theme.Brush("#D9CFE8"),
-                FontFamily = new FontFamily("Cascadia Mono, Consolas"),
+                Padding = new Thickness(12, 6, 12, 6),
+                FontFamily = (FontFamily)FindResource("Mono"),
             });
             FormatsPanel.Children.Add(row);
         }
@@ -178,9 +177,7 @@ public partial class ColorWindow : Window
             actions.Children.Add(ActionButton("Copiar como CSS", () => Copy(Css(palette))));
             actions.Children.Add(ActionButton("Excluir", () =>
             {
-                var answer = MessageBox.Show(this, $"Excluir a paleta \"{palette.Name}\"?", "Iris Toys",
-                    MessageBoxButton.YesNo, MessageBoxImage.Question);
-                if (answer != MessageBoxResult.Yes) return;
+                if (!Dialogs.Ask($"Excluir a paleta \"{palette.Name}\"?", "Excluir", this)) return;
                 _settings.Palettes.Remove(palette);
                 Save();
                 RefreshPalettes();

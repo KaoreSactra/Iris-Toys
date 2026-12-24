@@ -3,6 +3,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Threading;
 using Microsoft.Win32;
 
@@ -203,10 +204,25 @@ public partial class RenameWindow : Window
     private void Rules_Changed(object sender, RoutedEventArgs e)
     {
         if (!IsInitialized) return; // os controles disparam enquanto a janela é montada
+        if (sender is ListBox { SelectedIndex: < 0 } choice)
+        {
+            choice.SelectedIndex = 0; // Ctrl+clique desmarca; sempre há uma opção valendo
+            return;
+        }
         _notice = null;
         ApplyButton.IsEnabled = false; // até a prévia alcançar a regra nova
         _previewDelay.Stop();
         _previewDelay.Start();
+    }
+
+    /// <summary>Insere {n}, {n:001} ou {data} onde está o cursor.</summary>
+    private void Token_Click(object sender, RoutedEventArgs e)
+    {
+        var token = (string)((Button)sender).Content;
+        var start = ReplaceBox.SelectionStart;
+        ReplaceBox.SelectedText = token;
+        ReplaceBox.Select(start + token.Length, 0);
+        ReplaceBox.Focus();
     }
 
     private async void Source_Changed(object sender, RoutedEventArgs e)
@@ -243,7 +259,7 @@ public partial class RenameWindow : Window
         }
         catch (IOException error)
         {
-            MessageBox.Show(this, error.Message, "Iris Rename");
+            Dialogs.Show(error.Message, this);
         }
         finally
         {
@@ -264,7 +280,7 @@ public partial class RenameWindow : Window
         }
         catch (IOException error)
         {
-            MessageBox.Show(this, error.Message, "Iris Rename");
+            Dialogs.Show(error.Message, this);
         }
         finally
         {

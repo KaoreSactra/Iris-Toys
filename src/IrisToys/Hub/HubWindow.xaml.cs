@@ -103,7 +103,7 @@ public partial class HubWindow : Window
         var notice = ExplorerOn.IsChecked == true ? await ExplorerMenu.EnableAsync() : await ExplorerMenu.DisableAsync();
         ExplorerOn.IsEnabled = true;
         ExplorerOn.IsChecked = ExplorerMenu.Enabled;
-        if (notice is not null) MessageBox.Show(notice, "Iris Toys");
+        if (notice is not null) Dialogs.Show(notice, this);
     }
 
     private void ZonesOn_Click(object sender, RoutedEventArgs e) => _app.ZonesPaused = ZonesOn.IsChecked != true;

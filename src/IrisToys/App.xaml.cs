@@ -153,14 +153,14 @@ public partial class App : Application
     {
         if (RenameInProgress()) return true;
         if (_editor is null) return false;
-        MessageBox.Show("Salve e feche o editor de layouts antes de atualizar.", "Iris Toys");
+        Dialogs.Show("Salve e feche o editor de layouts antes de atualizar.");
         return true;
     }
 
     private void UpdateFailed(string message, Exception e)
     {
         SetUpdateStatus($"Versão {Updater.Current}");
-        MessageBox.Show($"{message}\n{e.Message}", "Iris Toys");
+        Dialogs.Show($"{message}\n{e.Message}");
     }
 
     private void SetUpdateStatus(string status)
@@ -189,7 +189,7 @@ public partial class App : Application
 
         if (Updater.TryInstall(e.Args, out var updateError))
         {
-            if (updateError is not null) MessageBox.Show(updateError, "Iris Toys");
+            if (updateError is not null) Dialogs.Show(updateError);
             Shutdown();
             return;
         }
@@ -224,7 +224,7 @@ public partial class App : Application
                 "Há atalho já em uso (o PowerToys está aberto?). Use o menu da bandeja.", Forms.ToolTipIcon.Warning);
 
         if (!_watcher.Active)
-            MessageBox.Show("O Windows não deixou o Iris Toys acompanhar as janelas.", "Iris Toys");
+            Dialogs.Show("O Windows não deixou o Iris Toys acompanhar as janelas.");
         if (firstRun) ShowHub();
         ScheduleUpdateChecks();
         EnableExplorerMenuOnce();
@@ -316,7 +316,9 @@ public partial class App : Application
         }) { Enabled = CanUpdate });
         menu.Items.Add("Sair", null, (_, _) =>
         {
-            if (!RenameInProgress()) Shutdown();
+            if (RenameInProgress()) return;
+            _editor?.Close(); // pergunta se há mudanças sem salvar
+            if (_editor is null) Shutdown();
         });
     }
 
@@ -404,7 +406,7 @@ public partial class App : Application
     private bool RenameInProgress()
     {
         if (_rename?.Busy != true) return false;
-        MessageBox.Show("Espere o Iris Rename terminar de renomear.", "Iris Toys");
+        Dialogs.Show("Espere o Iris Rename terminar de renomear.");
         return true;
     }
 
@@ -464,7 +466,7 @@ public partial class App : Application
         }
         catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException)
         {
-            MessageBox.Show($"Não consegui salvar as configurações.\n{e.Message}", "Iris Toys");
+            Dialogs.Show($"Não consegui salvar as configurações.\n{e.Message}");
             return false;
         }
     }
@@ -488,6 +490,15 @@ public partial class App : Application
         using var key = Registry.CurrentUser.CreateSubKey(RunKey);
         if (enabled) key.SetValue(RunName, $"\"{Environment.ProcessPath}\"");
         else key.DeleteValue(RunName, false);
+    }
+
+    /// <summary>O Windows está desligando: não é hora de perguntar nada.</summary>
+    internal bool TurningOff { get; private set; }
+
+    protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
+    {
+        TurningOff = true;
+        base.OnSessionEnding(e);
     }
 
     protected override void OnExit(ExitEventArgs e)

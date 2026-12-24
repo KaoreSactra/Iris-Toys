@@ -1,152 +1,319 @@
 <Window x:Class="IrisToys.RenameWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Iris Toys · Iris Rename" Width="1080" Height="720" MinWidth="860" MinHeight="620"
-        WindowStartupLocation="CenterScreen" Background="{StaticResource Bg}" Foreground="{StaticResource Text}"
+        Title="Iris Toys · Iris Rename" Width="1120" Height="740" MinWidth="900" MinHeight="600"
+        WindowStartupLocation="CenterScreen" Background="{StaticResource Night}" Foreground="{StaticResource Text}"
         AllowDrop="True" DragOver="Files_DragOver" Drop="Files_Drop">
     <Window.Resources>
+        <!-- Só o que é desta janela; o resto do tema está no App.xaml -->
         <Style x:Key="Label" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{StaticResource OnNightMuted}"/>
-            <Setter Property="Margin" Value="0,0,0,6"/>
+            <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Margin" Value="2,0,0,6"/>
         </Style>
-        <Style x:Key="Input" TargetType="TextBox">
-            <Setter Property="Padding" Value="10,7"/>
-            <Setter Property="Margin" Value="0,0,0,12"/>
-            <Setter Property="FontFamily" Value="Cascadia Mono, Consolas"/>
-            <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+
+        <!-- Etiqueta que insere {n} e afins -->
+        <Style x:Key="Chip" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="FontFamily" Value="{StaticResource Mono}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Padding" Value="9,4"/>
+            <Setter Property="Margin" Value="0,0,6,0"/>
         </Style>
-        <Style x:Key="Toggle" TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
-            <Setter Property="Foreground" Value="{StaticResource OnNight}"/>
-            <Setter Property="Margin" Value="0,0,0,8"/>
+
+        <!-- Chave: texto à esquerda, chave à direita -->
+        <Style x:Key="Toggle" TargetType="CheckBox">
+            <Setter Property="Foreground" Value="{StaticResource Text}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <DockPanel Background="Transparent" Margin="2,5">
+                            <Border x:Name="Track" DockPanel.Dock="Right" Width="38" Height="21" CornerRadius="10.5"
+                                    BorderThickness="1.5" Background="{StaticResource Input}" BorderBrush="#5A4F94">
+                                <Ellipse x:Name="Knob" Width="13" Height="13" Fill="{StaticResource Muted}"
+                                         HorizontalAlignment="Left" Margin="2.5,0"/>
+                            </Border>
+                            <ContentPresenter VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Track" Property="BorderBrush" Value="{StaticResource Glow}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Track" Property="Background" Value="{StaticResource Fill}"/>
+                                <Setter TargetName="Track" Property="BorderBrush" Value="{StaticResource Fill}"/>
+                                <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right"/>
+                                <Setter TargetName="Knob" Property="Fill" Value="#FFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Track" Property="BorderBrush" Value="{StaticResource Text}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
+
+        <!-- Marcação das linhas da prévia -->
+        <Style x:Key="RowCheck" TargetType="CheckBox">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <Border x:Name="Box" Width="20" Height="20" CornerRadius="7" BorderThickness="1.5"
+                                Background="{StaticResource Input}" BorderBrush="#5A4F94" HorizontalAlignment="Left">
+                            <TextBlock x:Name="Mark" Text="&#xE73E;" FontFamily="{StaticResource Icons}" FontSize="11"
+                                       Foreground="#FFFFFF" Visibility="Hidden"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Glow}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Box" Property="Background" Value="{StaticResource Fill}"/>
+                                <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Fill}"/>
+                                <Setter TargetName="Mark" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Text}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Escolha de uma opção entre poucas, lado a lado -->
+        <Style x:Key="Segments" TargetType="ListBox">
+            <Setter Property="Foreground" Value="{StaticResource Text}"/>
+            <Setter Property="ItemsPanel">
+                <Setter.Value>
+                    <ItemsPanelTemplate>
+                        <UniformGrid Rows="1"/>
+                    </ItemsPanelTemplate>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBox">
+                        <Border Background="{StaticResource Input}" BorderBrush="{StaticResource Edge}" BorderThickness="1.5"
+                                CornerRadius="14" Padding="3">
+                            <ItemsPresenter/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="ItemContainerStyle">
+                <Setter.Value>
+                    <Style TargetType="ListBoxItem">
+                        <Setter Property="Cursor" Value="Hand"/>
+                        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+                        <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ListBoxItem">
+                                    <Border x:Name="Bd" Background="Transparent" BorderBrush="Transparent" BorderThickness="1.5"
+                                            CornerRadius="10" Padding="2,6">
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource Raised}"/>
+                                        </Trigger>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource Fill}"/>
+                                            <Setter Property="Foreground" Value="#FFFFFF"/>
+                                        </Trigger>
+                                        <Trigger Property="IsKeyboardFocused" Value="True">
+                                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Text}"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
     </Window.Resources>
 
     <Grid>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="310"/>
+            <ColumnDefinition Width="340"/>
             <ColumnDefinition/>
         </Grid.ColumnDefinitions>
 
-        <ScrollViewer Background="{StaticResource Night}" VerticalScrollBarVisibility="Auto">
-            <StackPanel x:Name="RulesPanel" Margin="20">
-                <TextBlock Text="Iris Rename" FontFamily="{StaticResource Display}" FontSize="28"
-                           Foreground="{StaticResource OnNight}" Margin="0,0,0,16"/>
+        <Border Background="{StaticResource Panel}">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                <StackPanel x:Name="RulesPanel" Margin="22,20">
+                    <TextBlock Text="Iris Rename" FontFamily="{StaticResource Display}" FontSize="30" Margin="0,0,0,18"/>
 
-                <TextBlock Style="{StaticResource Label}" Text="Buscar"/>
-                <TextBox x:Name="SearchBox" Style="{StaticResource Input}" TextChanged="Rules_Changed"
-                         AutomationProperties.Name="Buscar" ToolTip="Vazio: troca o nome inteiro"/>
-                <TextBlock Style="{StaticResource Label}" Text="Trocar por"/>
-                <TextBox x:Name="ReplaceBox" Style="{StaticResource Input}" TextChanged="Rules_Changed"
-                         AutomationProperties.Name="Trocar por" Margin="0,0,0,6"/>
-                <TextBlock Foreground="{StaticResource OnNightMuted}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,16"
-                           Text="{}{n} numera, {n:001} numera a partir de 001 e {data} põe a data de modificação. Busca vazia troca o nome inteiro."/>
+                    <TextBlock Style="{StaticResource Label}" Text="Buscar"/>
+                    <TextBox x:Name="SearchBox" FontFamily="{StaticResource Mono}" Tag="Vazio: troca o nome inteiro" TextChanged="Rules_Changed"
+                             AutomationProperties.Name="Buscar" Margin="0,0,0,14"/>
 
-                <CheckBox x:Name="RegexToggle" Style="{StaticResource Toggle}" Content="Expressão regular"
-                          ToolTip="Grupos entram como $1, $2…" Click="Rules_Changed"/>
-                <CheckBox x:Name="CaseToggle" Style="{StaticResource Toggle}" Content="Diferenciar maiúsculas" Click="Rules_Changed"/>
-                <CheckBox x:Name="AllToggle" Style="{StaticResource Toggle}" Content="Trocar todas as ocorrências"
-                          IsChecked="True" Click="Rules_Changed" Margin="0,0,0,16"/>
+                    <TextBlock Style="{StaticResource Label}" Text="Trocar por"/>
+                    <TextBox x:Name="ReplaceBox" FontFamily="{StaticResource Mono}" Tag="Novo texto" TextChanged="Rules_Changed"
+                             AutomationProperties.Name="Trocar por" Margin="0,0,0,8"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+                        <Button Style="{StaticResource Chip}" Content="{}{n}" Click="Token_Click"
+                                ToolTip="Numera: 1, 2, 3…"/>
+                        <Button Style="{StaticResource Chip}" Content="{}{n:001}" Click="Token_Click"
+                                ToolTip="Numera a partir de 001; troque o 001 para mudar o começo e as casas"/>
+                        <Button Style="{StaticResource Chip}" Content="{}{data}" Click="Token_Click"
+                                ToolTip="Data de modificação do arquivo"/>
+                    </StackPanel>
 
-                <TextBlock Style="{StaticResource Label}" Text="Aplicar em"/>
-                <ComboBox x:Name="PartBox" Padding="10,7" Margin="0,0,0,12" SelectedIndex="0" SelectionChanged="Rules_Changed"
-                          AutomationProperties.Name="Aplicar em">
-                    <ComboBoxItem Content="Só o nome"/>
-                    <ComboBoxItem Content="Só a extensão"/>
-                    <ComboBoxItem Content="Nome e extensão"/>
-                </ComboBox>
-                <TextBlock Style="{StaticResource Label}" Text="Maiúsculas e minúsculas"/>
-                <ComboBox x:Name="LettersBox" Padding="10,7" Margin="0,0,0,20" SelectedIndex="0" SelectionChanged="Rules_Changed"
-                          AutomationProperties.Name="Maiúsculas e minúsculas">
-                    <ComboBoxItem Content="Manter"/>
-                    <ComboBoxItem Content="tudo minúsculo"/>
-                    <ComboBoxItem Content="TUDO MAIÚSCULO"/>
-                    <ComboBoxItem Content="Cada Palavra"/>
-                    <ComboBoxItem Content="Só a primeira letra"/>
-                </ComboBox>
+                    <CheckBox x:Name="RegexToggle" Style="{StaticResource Toggle}" Content="Expressão regular"
+                              ToolTip="Grupos entram como $1, $2…" Click="Rules_Changed"/>
+                    <CheckBox x:Name="CaseToggle" Style="{StaticResource Toggle}" Content="Diferenciar maiúsculas"
+                              Click="Rules_Changed"/>
+                    <CheckBox x:Name="AllToggle" Style="{StaticResource Toggle}" Content="Trocar todas as ocorrências"
+                              IsChecked="True" Click="Rules_Changed"/>
 
-                <CheckBox x:Name="ContentsToggle" Style="{StaticResource Toggle}" Content="Incluir o conteúdo das pastas"
-                          Click="Source_Changed"/>
-                <CheckBox x:Name="FilesToggle" Style="{StaticResource Toggle}" Content="Renomear arquivos"
-                          IsChecked="True" Click="Source_Changed"/>
-                <CheckBox x:Name="FoldersToggle" Style="{StaticResource Toggle}" Content="Renomear pastas"
-                          IsChecked="True" Click="Source_Changed"/>
-            </StackPanel>
-        </ScrollViewer>
+                    <!-- A ordem dos itens é a dos enums RenamePart e RenameCase -->
+                    <TextBlock Style="{StaticResource Label}" Text="Aplicar em" Margin="2,16,0,6"/>
+                    <ListBox x:Name="PartBox" Style="{StaticResource Segments}" SelectedIndex="0"
+                             SelectionChanged="Rules_Changed" AutomationProperties.Name="Aplicar em">
+                        <ListBoxItem Content="Nome"/>
+                        <ListBoxItem Content="Extensão"/>
+                        <ListBoxItem Content="Os dois"/>
+                    </ListBox>
 
-        <DockPanel Grid.Column="1" Margin="24,20">
-            <WrapPanel x:Name="SourcePanel" DockPanel.Dock="Top" Margin="0,0,0,8">
+                    <TextBlock Style="{StaticResource Label}" Text="Maiúsculas e minúsculas" Margin="2,14,0,6"/>
+                    <ListBox x:Name="LettersBox" Style="{StaticResource Segments}" SelectedIndex="0"
+                             SelectionChanged="Rules_Changed" AutomationProperties.Name="Maiúsculas e minúsculas">
+                        <ListBoxItem Content="Manter" FontSize="11"/>
+                        <ListBoxItem Content="aa" ToolTip="tudo minúsculo" AutomationProperties.Name="Tudo minúsculo"/>
+                        <ListBoxItem Content="AA" ToolTip="TUDO MAIÚSCULO" AutomationProperties.Name="Tudo maiúsculo"/>
+                        <ListBoxItem Content="Aa Aa" ToolTip="Cada Palavra" AutomationProperties.Name="Cada palavra"/>
+                        <ListBoxItem Content="Aa aa" ToolTip="Só a primeira letra" AutomationProperties.Name="Só a primeira letra"/>
+                    </ListBox>
+
+                    <Border Height="1" Background="{StaticResource Edge}" Margin="0,18,0,12"/>
+                    <CheckBox x:Name="FilesToggle" Style="{StaticResource Toggle}" Content="Renomear arquivos"
+                              IsChecked="True" Click="Source_Changed"/>
+                    <CheckBox x:Name="FoldersToggle" Style="{StaticResource Toggle}" Content="Renomear pastas"
+                              IsChecked="True" Click="Source_Changed"/>
+                    <CheckBox x:Name="ContentsToggle" Style="{StaticResource Toggle}" Content="Incluir o conteúdo das pastas"
+                              Click="Source_Changed"/>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+
+        <DockPanel Grid.Column="1" Margin="22,20">
+            <StackPanel x:Name="SourcePanel" DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,6">
                 <Button Style="{StaticResource IconButton}" Tag="&#xE8E5;" Content="Adicionar arquivos" Click="AddFiles_Click"/>
                 <Button Style="{StaticResource IconButton}" Tag="&#xE8B7;" Content="Adicionar pastas" Click="AddFolders_Click"/>
-                <Button Content="Limpar lista" Click="Clear_Click"/>
-            </WrapPanel>
+                <Button Content="Limpar lista" Background="Transparent" Click="Clear_Click"/>
+            </StackPanel>
 
-            <DockPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
-                <Button x:Name="ApplyButton" DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="Renomear"
-                        IsEnabled="False" Click="Apply_Click" Margin="0"/>
-                <Button x:Name="UndoButton" DockPanel.Dock="Right" Content="Desfazer" Click="Undo_Click" Margin="12,0,8,0"/>
-                <TextBlock x:Name="Status" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{StaticResource Muted}"
-                           AutomationProperties.LiveSetting="Polite"/>
+            <DockPanel DockPanel.Dock="Bottom" Margin="0,16,0,0">
+                <Button x:Name="ApplyButton" DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="Renomear" Padding="26,10" Margin="0"
+                        IsEnabled="False" Click="Apply_Click"/>
+                <Button x:Name="UndoButton" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Tag="&#xE7A7;"
+                        Content="Desfazer" Click="Undo_Click" Margin="12,0,8,0"/>
+                <TextBlock x:Name="Status" VerticalAlignment="Center" TextWrapping="Wrap" Margin="4,0,0,0"
+                           Foreground="{StaticResource Muted}" AutomationProperties.LiveSetting="Polite"/>
             </DockPanel>
 
-            <Border Background="{StaticResource Field}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="16"
+            <Border Background="{StaticResource Panel}" BorderBrush="{StaticResource Edge}" BorderThickness="1" CornerRadius="20"
                     Padding="8">
                 <Grid>
-                    <ListBox x:Name="RowsList" BorderThickness="0" Background="Transparent" HorizontalContentAlignment="Stretch"
-                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                             VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
-                        <ListBox.ItemContainerStyle>
-                            <Style TargetType="ListBoxItem">
-                                <Setter Property="Focusable" Value="False"/>
-                                <Setter Property="ToolTip" Value="{Binding Path}"/>
-                                <Setter Property="Template">
-                                    <Setter.Value>
-                                        <ControlTemplate TargetType="ListBoxItem">
-                                            <Border x:Name="Bd" Background="Transparent" CornerRadius="8" Padding="8,6">
-                                                <ContentPresenter/>
-                                            </Border>
-                                            <ControlTemplate.Triggers>
-                                                <Trigger Property="IsMouseOver" Value="True">
-                                                    <Setter TargetName="Bd" Property="Background" Value="{StaticResource FieldHover}"/>
-                                                </Trigger>
-                                            </ControlTemplate.Triggers>
-                                        </ControlTemplate>
-                                    </Setter.Value>
-                                </Setter>
-                            </Style>
-                        </ListBox.ItemContainerStyle>
-                        <ListBox.ItemTemplate>
-                            <DataTemplate>
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="28"/>
-                                        <ColumnDefinition Width="26"/>
-                                        <ColumnDefinition/>
-                                        <ColumnDefinition Width="28"/>
-                                        <ColumnDefinition/>
-                                    </Grid.ColumnDefinitions>
-                                    <!-- caixa comum: a chave grande do app pesa numa lista -->
-                                    <CheckBox Style="{x:Null}" IsChecked="{Binding Include}" VerticalAlignment="Center"
-                                              Click="Rules_Changed" AutomationProperties.Name="{Binding OldName}"/>
-                                    <TextBlock Grid.Column="1" Text="{Binding Icon}" FontFamily="{StaticResource Icons}"
-                                               Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
-                                    <TextBlock Grid.Column="2" Text="{Binding OldName}" TextTrimming="CharacterEllipsis"
-                                               VerticalAlignment="Center"/>
-                                    <TextBlock Grid.Column="3" Text="&#xE72A;" FontFamily="{StaticResource Icons}" FontSize="11"
-                                               Foreground="{StaticResource Muted}" VerticalAlignment="Center"
-                                               Visibility="{Binding ChangeVisibility}"/>
-                                    <StackPanel Grid.Column="4" VerticalAlignment="Center" Visibility="{Binding ChangeVisibility}">
-                                        <TextBlock Text="{Binding NewName}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"
-                                                   Foreground="{StaticResource Accent}"/>
-                                        <TextBlock Text="{Binding Error}" FontSize="12" Foreground="#A3264B" TextWrapping="Wrap"
-                                                   Visibility="{Binding ErrorVisibility}"/>
-                                    </StackPanel>
-                                </Grid>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
-                    <TextBlock x:Name="EmptyHint" Foreground="{StaticResource Muted}" TextAlignment="Center" TextWrapping="Wrap"
-                               HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="360" IsHitTestVisible="False"
-                               Text="Arraste arquivos ou pastas para cá."/>
+                    <DockPanel>
+                        <!-- Mesmas colunas das linhas; os 10 à direita são da barra de rolagem -->
+                        <Grid DockPanel.Dock="Top" Margin="10,8,20,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="60"/>
+                                <ColumnDefinition/>
+                                <ColumnDefinition Width="34"/>
+                                <ColumnDefinition/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="1" Style="{StaticResource Label}" Margin="0" Text="Nome atual"/>
+                            <TextBlock Grid.Column="3" Style="{StaticResource Label}" Margin="0" Text="Nome novo"/>
+                        </Grid>
+                        <ListBox x:Name="RowsList" BorderThickness="0" Background="Transparent" Foreground="{StaticResource Text}"
+                                 Padding="0" HorizontalContentAlignment="Stretch" Focusable="False"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Visible"
+                                 VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
+                            <ListBox.Template>
+                                <ControlTemplate TargetType="ListBox">
+                                    <ScrollViewer Focusable="False" CanContentScroll="True">
+                                        <ItemsPresenter/>
+                                    </ScrollViewer>
+                                </ControlTemplate>
+                            </ListBox.Template>
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem">
+                                    <Setter Property="Focusable" Value="False"/>
+                                    <Setter Property="ToolTip" Value="{Binding Path}"/>
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="ListBoxItem">
+                                                <Border x:Name="Bd" Background="Transparent" CornerRadius="10" Padding="10,7">
+                                                    <ContentPresenter/>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="Bd" Property="Background" Value="{StaticResource Raised}"/>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="32"/>
+                                            <ColumnDefinition Width="28"/>
+                                            <ColumnDefinition/>
+                                            <ColumnDefinition Width="34"/>
+                                            <ColumnDefinition/>
+                                        </Grid.ColumnDefinitions>
+                                        <CheckBox x:Name="Check" Style="{StaticResource RowCheck}" IsChecked="{Binding Include}"
+                                                  VerticalAlignment="Center" Click="Rules_Changed"
+                                                  AutomationProperties.Name="{Binding OldName}"/>
+                                        <TextBlock x:Name="Kind" Grid.Column="1" Text="{Binding Icon}" FontSize="15"
+                                                   FontFamily="{StaticResource Icons}" Foreground="{StaticResource Glow}"
+                                                   VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="Old" Grid.Column="2" Text="{Binding OldName}"
+                                                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="3" Text="&#xE72A;" FontFamily="{StaticResource Icons}" FontSize="11"
+                                                   Foreground="{StaticResource Muted}" VerticalAlignment="Center"
+                                                   HorizontalAlignment="Center" Margin="0,0,10,0"
+                                                   Visibility="{Binding ChangeVisibility}"/>
+                                        <StackPanel Grid.Column="4" VerticalAlignment="Center" Visibility="{Binding ChangeVisibility}">
+                                            <TextBlock Text="{Binding NewName}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"
+                                                       Foreground="{StaticResource Fresh}"/>
+                                            <TextBlock Text="{Binding Error}" FontSize="12" Foreground="{StaticResource Problem}"
+                                                       TextWrapping="Wrap" Visibility="{Binding ErrorVisibility}"/>
+                                        </StackPanel>
+                                    </Grid>
+                                    <DataTemplate.Triggers>
+                                        <Trigger SourceName="Check" Property="IsChecked" Value="False">
+                                            <Setter TargetName="Kind" Property="Opacity" Value="0.45"/>
+                                            <Setter TargetName="Old" Property="Opacity" Value="0.55"/>
+                                        </Trigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </DockPanel>
+                    <StackPanel x:Name="EmptyHint" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                        <TextBlock Text="&#xE8AC;" FontFamily="{StaticResource Icons}" FontSize="40"
+                                   Foreground="{StaticResource Glow}" HorizontalAlignment="Center"/>
+                        <TextBlock Text="Arraste arquivos ou pastas para cá" FontFamily="{StaticResource Display}" FontSize="20"
+                                   Margin="0,14,0,4" HorizontalAlignment="Center"/>
+                        <TextBlock Text="A prévia aparece antes de qualquer mudança." Foreground="{StaticResource Muted}"
+                                   HorizontalAlignment="Center"/>
+                    </StackPanel>
                 </Grid>
             </Border>
         </DockPanel>

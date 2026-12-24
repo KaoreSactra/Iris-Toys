@@ -1,0 +1,154 @@
+<Window x:Class="IrisToys.RenameWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Iris Toys · Iris Rename" Width="1080" Height="720" MinWidth="860" MinHeight="620"
+        WindowStartupLocation="CenterScreen" Background="{StaticResource Bg}" Foreground="{StaticResource Text}"
+        AllowDrop="True" DragOver="Files_DragOver" Drop="Files_Drop">
+    <Window.Resources>
+        <Style x:Key="Label" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource OnNightMuted}"/>
+            <Setter Property="Margin" Value="0,0,0,6"/>
+        </Style>
+        <Style x:Key="Input" TargetType="TextBox">
+            <Setter Property="Padding" Value="10,7"/>
+            <Setter Property="Margin" Value="0,0,0,12"/>
+            <Setter Property="FontFamily" Value="Cascadia Mono, Consolas"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+        </Style>
+        <Style x:Key="Toggle" TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+            <Setter Property="Foreground" Value="{StaticResource OnNight}"/>
+            <Setter Property="Margin" Value="0,0,0,8"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="310"/>
+            <ColumnDefinition/>
+        </Grid.ColumnDefinitions>
+
+        <ScrollViewer Background="{StaticResource Night}" VerticalScrollBarVisibility="Auto">
+            <StackPanel x:Name="RulesPanel" Margin="20">
+                <TextBlock Text="Iris Rename" FontFamily="{StaticResource Display}" FontSize="28"
+                           Foreground="{StaticResource OnNight}" Margin="0,0,0,16"/>
+
+                <TextBlock Style="{StaticResource Label}" Text="Buscar"/>
+                <TextBox x:Name="SearchBox" Style="{StaticResource Input}" TextChanged="Rules_Changed"
+                         AutomationProperties.Name="Buscar" ToolTip="Vazio: troca o nome inteiro"/>
+                <TextBlock Style="{StaticResource Label}" Text="Trocar por"/>
+                <TextBox x:Name="ReplaceBox" Style="{StaticResource Input}" TextChanged="Rules_Changed"
+                         AutomationProperties.Name="Trocar por" Margin="0,0,0,6"/>
+                <TextBlock Foreground="{StaticResource OnNightMuted}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,16"
+                           Text="{}{n} numera, {n:001} numera a partir de 001 e {data} põe a data de modificação. Busca vazia troca o nome inteiro."/>
+
+                <CheckBox x:Name="RegexToggle" Style="{StaticResource Toggle}" Content="Expressão regular"
+                          ToolTip="Grupos entram como $1, $2…" Click="Rules_Changed"/>
+                <CheckBox x:Name="CaseToggle" Style="{StaticResource Toggle}" Content="Diferenciar maiúsculas" Click="Rules_Changed"/>
+                <CheckBox x:Name="AllToggle" Style="{StaticResource Toggle}" Content="Trocar todas as ocorrências"
+                          IsChecked="True" Click="Rules_Changed" Margin="0,0,0,16"/>
+
+                <TextBlock Style="{StaticResource Label}" Text="Aplicar em"/>
+                <ComboBox x:Name="PartBox" Padding="10,7" Margin="0,0,0,12" SelectedIndex="0" SelectionChanged="Rules_Changed"
+                          AutomationProperties.Name="Aplicar em">
+                    <ComboBoxItem Content="Só o nome"/>
+                    <ComboBoxItem Content="Só a extensão"/>
+                    <ComboBoxItem Content="Nome e extensão"/>
+                </ComboBox>
+                <TextBlock Style="{StaticResource Label}" Text="Maiúsculas e minúsculas"/>
+                <ComboBox x:Name="LettersBox" Padding="10,7" Margin="0,0,0,20" SelectedIndex="0" SelectionChanged="Rules_Changed"
+                          AutomationProperties.Name="Maiúsculas e minúsculas">
+                    <ComboBoxItem Content="Manter"/>
+                    <ComboBoxItem Content="tudo minúsculo"/>
+                    <ComboBoxItem Content="TUDO MAIÚSCULO"/>
+                    <ComboBoxItem Content="Cada Palavra"/>
+                    <ComboBoxItem Content="Só a primeira letra"/>
+                </ComboBox>
+
+                <CheckBox x:Name="ContentsToggle" Style="{StaticResource Toggle}" Content="Incluir o conteúdo das pastas"
+                          Click="Source_Changed"/>
+                <CheckBox x:Name="FilesToggle" Style="{StaticResource Toggle}" Content="Renomear arquivos"
+                          IsChecked="True" Click="Source_Changed"/>
+                <CheckBox x:Name="FoldersToggle" Style="{StaticResource Toggle}" Content="Renomear pastas"
+                          IsChecked="True" Click="Source_Changed"/>
+            </StackPanel>
+        </ScrollViewer>
+
+        <DockPanel Grid.Column="1" Margin="24,20">
+            <WrapPanel x:Name="SourcePanel" DockPanel.Dock="Top" Margin="0,0,0,8">
+                <Button Style="{StaticResource IconButton}" Tag="&#xE8E5;" Content="Adicionar arquivos" Click="AddFiles_Click"/>
+                <Button Style="{StaticResource IconButton}" Tag="&#xE8B7;" Content="Adicionar pastas" Click="AddFolders_Click"/>
+                <Button Content="Limpar lista" Click="Clear_Click"/>
+            </WrapPanel>
+
+            <DockPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
+                <Button x:Name="ApplyButton" DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="Renomear"
+                        IsEnabled="False" Click="Apply_Click" Margin="0"/>
+                <Button x:Name="UndoButton" DockPanel.Dock="Right" Content="Desfazer" Click="Undo_Click" Margin="12,0,8,0"/>
+                <TextBlock x:Name="Status" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{StaticResource Muted}"
+                           AutomationProperties.LiveSetting="Polite"/>
+            </DockPanel>
+
+            <Border Background="{StaticResource Field}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="16"
+                    Padding="8">
+                <Grid>
+                    <ListBox x:Name="RowsList" BorderThickness="0" Background="Transparent" HorizontalContentAlignment="Stretch"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem">
+                                <Setter Property="Focusable" Value="False"/>
+                                <Setter Property="ToolTip" Value="{Binding Path}"/>
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="ListBoxItem">
+                                            <Border x:Name="Bd" Background="Transparent" CornerRadius="8" Padding="8,6">
+                                                <ContentPresenter/>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="Bd" Property="Background" Value="{StaticResource FieldHover}"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="28"/>
+                                        <ColumnDefinition Width="26"/>
+                                        <ColumnDefinition/>
+                                        <ColumnDefinition Width="28"/>
+                                        <ColumnDefinition/>
+                                    </Grid.ColumnDefinitions>
+                                    <!-- caixa comum: a chave grande do app pesa numa lista -->
+                                    <CheckBox Style="{x:Null}" IsChecked="{Binding Include}" VerticalAlignment="Center"
+                                              Click="Rules_Changed" AutomationProperties.Name="{Binding OldName}"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding Icon}" FontFamily="{StaticResource Icons}"
+                                               Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="2" Text="{Binding OldName}" TextTrimming="CharacterEllipsis"
+                                               VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="3" Text="&#xE72A;" FontFamily="{StaticResource Icons}" FontSize="11"
+                                               Foreground="{StaticResource Muted}" VerticalAlignment="Center"
+                                               Visibility="{Binding ChangeVisibility}"/>
+                                    <StackPanel Grid.Column="4" VerticalAlignment="Center" Visibility="{Binding ChangeVisibility}">
+                                        <TextBlock Text="{Binding NewName}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"
+                                                   Foreground="{StaticResource Accent}"/>
+                                        <TextBlock Text="{Binding Error}" FontSize="12" Foreground="#A3264B" TextWrapping="Wrap"
+                                                   Visibility="{Binding ErrorVisibility}"/>
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <TextBlock x:Name="EmptyHint" Foreground="{StaticResource Muted}" TextAlignment="Center" TextWrapping="Wrap"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="360" IsHitTestVisible="False"
+                               Text="Arraste arquivos ou pastas para cá."/>
+                </Grid>
+            </Border>
+        </DockPanel>
+    </Grid>
+</Window>

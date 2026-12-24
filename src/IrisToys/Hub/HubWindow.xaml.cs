@@ -25,6 +25,8 @@ public partial class HubWindow : Window
         QuickHint.Text = Hint(_app.QuickShortcut, "Suas ferramentas do dia a dia.");
         ColorHint.Text = Hint(_app.PickerShortcut, "Copie qualquer cor da tela.");
         RulerHint.Text = Hint(_app.RulerShortcut, "Meça qualquer coisa na tela.");
+        RenameHint.Text = Hint(_app.RenameShortcut, "Renomeie vários de uma vez.");
+        ExplorerOn.IsChecked = ExplorerMenu.Enabled;
         ZonesOn.IsChecked = !_app.ZonesPaused;
         Startup.IsChecked = App.StartsWithWindows();
         RefreshUpdate();
@@ -93,6 +95,8 @@ public partial class HubWindow : Window
     private void Quick_Click(object sender, RoutedEventArgs e) => _app.ShowQuickBar();
     private void Palettes_Click(object sender, RoutedEventArgs e) => _app.ShowColors();
     private void EditZones_Click(object sender, RoutedEventArgs e) => _app.OpenEditor();
+    private void Rename_Click(object sender, RoutedEventArgs e) => _app.RenameFiles([]);
+    private void ExplorerOn_Click(object sender, RoutedEventArgs e) => ExplorerMenu.Enabled = ExplorerOn.IsChecked == true;
     private void ZonesOn_Click(object sender, RoutedEventArgs e) => _app.ZonesPaused = ZonesOn.IsChecked != true;
     private void Update_Click(object sender, RoutedEventArgs e) => _app.RunUpdate();
     private void Startup_Click(object sender, RoutedEventArgs e) => App.SetStartWithWindows(Startup.IsChecked == true);

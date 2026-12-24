@@ -28,6 +28,9 @@ public partial class App : Application
     private bool _quickHotkey;
     private HubWindow? _hub;
     private QuickBar? _quick;
+    private RenameWindow? _rename;
+    private ExplorerMenu? _explorerMenu;
+    private bool _renameHotkey;
     private Update? _update;
     private bool _updating;
     private DispatcherTimer? _updateTimer;
@@ -39,6 +42,7 @@ public partial class App : Application
     internal string? QuickShortcut => _quickHotkey ? "Win+Shift+I" : null;
     internal string? PickerShortcut => _pickerHotkey ? "Win+Shift+C" : null;
     internal string? RulerShortcut => _rulerHotkey ? "Win+Ctrl+Shift+M" : null;
+    internal string? RenameShortcut => _renameHotkey ? "Win+Ctrl+Shift+R" : null;
 
     internal bool ZonesPaused
     {
@@ -68,11 +72,13 @@ public partial class App : Application
     internal void ShowQuickBar()
     {
         if (_quick is not null || _capturing || _capture is not null) return;
+        var previous = ExplorerSelection.GetForegroundWindow(); // a barra toma o foco do Explorer
         _quick = new QuickBar(
         [
             ("\uEF3C", "Cor", PickColor),
             ("\uED5E", "Régua", MeasureScreen),
             ("\uF0E2", "Zonas", OpenEditor),
+            ("\uE8AC", "Renomear", () => RenameFiles(ExplorerSelection.From(previous))),
             ("\uE80F", "Central", ShowHub),
         ]);
         _quick.Closed += (_, _) => _quick = null;
@@ -121,13 +127,13 @@ public partial class App : Application
 
     private async Task InstallUpdate(Update update)
     {
-        if (EditorBlocksUpdate()) return;
+        if (WorkBlocksUpdate()) return;
         _updating = true;
         SetUpdateStatus($"Baixando a versão {update.Version}…");
         try
         {
             var file = await Updater.DownloadAsync(update);
-            if (EditorBlocksUpdate()) // aberto durante o download
+            if (WorkBlocksUpdate()) // aberto durante o download
             {
                 _updating = false;
                 SetUpdateStatus($"Versão {Updater.Current} · {update.Version} disponível");
@@ -143,8 +149,9 @@ public partial class App : Application
         }
     }
 
-    private bool EditorBlocksUpdate()
+    private bool WorkBlocksUpdate()
     {
+        if (RenameInProgress()) return true;
         if (_editor is null) return false;
         MessageBox.Show("Salve e feche o editor de layouts antes de atualizar.", "Iris Toys");
         return true;
@@ -208,8 +215,11 @@ public partial class App : Application
         _rulerHotkey = _hotkeys.Register(ModifierKeys.Windows | ModifierKeys.Control | ModifierKeys.Shift, Key.M,
             MeasureScreen);
         _quickHotkey = _hotkeys.Register(ModifierKeys.Windows | ModifierKeys.Shift, Key.I, ShowQuickBar);
+        _renameHotkey = _hotkeys.Register(ModifierKeys.Windows | ModifierKeys.Control | ModifierKeys.Shift, Key.R,
+            () => RenameFiles(ExplorerSelection.From(ExplorerSelection.GetForegroundWindow())));
+        _explorerMenu = new ExplorerMenu(RenameFiles);
         CreateTray();
-        if (!_pickerHotkey || !_rulerHotkey || !_quickHotkey)
+        if (!_pickerHotkey || !_rulerHotkey || !_quickHotkey || !_renameHotkey)
             _tray!.ShowBalloonTip(6000, "Iris Toys",
                 "Há atalho já em uso (o PowerToys está aberto?). Use o menu da bandeja.", Forms.ToolTipIcon.Warning);
 
@@ -277,6 +287,10 @@ public partial class App : Application
             ShortcutKeyDisplayString = _rulerHotkey ? "Win+Ctrl+Shift+M" : null,
         };
         menu.Items.Add(ruler);
+        menu.Items.Add(new Forms.ToolStripMenuItem("Iris Rename", null, (_, _) => RenameFiles([]))
+        {
+            ShortcutKeyDisplayString = RenameShortcut,
+        });
         menu.Items.Add(new Forms.ToolStripSeparator());
 
         var startup = new Forms.ToolStripMenuItem("Iniciar com o Windows") { Checked = StartsWithWindows() };
@@ -287,7 +301,10 @@ public partial class App : Application
             ShowHub(); // o andamento aparece na central
             RunUpdate();
         }) { Enabled = CanUpdate });
-        menu.Items.Add("Sair", null, (_, _) => Shutdown());
+        menu.Items.Add("Sair", null, (_, _) =>
+        {
+            if (!RenameInProgress()) Shutdown();
+        });
     }
 
     private Forms.ToolStripMenuItem ColorMenu()
@@ -350,6 +367,32 @@ public partial class App : Application
             return picker;
         });
         if (started && reopen) _colorWindow!.Hide();
+    }
+
+    /// <summary>Abre o Iris Rename. Sem caminhos, mantém a lista que já estiver na janela.</summary>
+    internal void RenameFiles(IReadOnlyList<string> paths)
+    {
+        if (_rename is null)
+        {
+            _rename = new RenameWindow();
+            _rename.Closed += (_, _) => _rename = null;
+        }
+        _rename.Show();
+        if (_rename.WindowState == WindowState.Minimized) _rename.WindowState = WindowState.Normal;
+        if (!_rename.Activate())
+        {
+            // Chamado pelo Explorer, o Windows pode negar o foco: ao menos traz a janela para a frente.
+            _rename.Topmost = true;
+            _rename.Topmost = false;
+        }
+        if (paths.Count > 0) _rename.Open(paths);
+    }
+
+    private bool RenameInProgress()
+    {
+        if (_rename?.Busy != true) return false;
+        MessageBox.Show("Espere o Iris Rename terminar de renomear.", "Iris Toys");
+        return true;
     }
 
     internal void MeasureScreen() => StartCapture(snapshot => new RulerWindow(snapshot));
@@ -438,6 +481,7 @@ public partial class App : Application
     {
         _watcher?.Dispose();
         _hotkeys?.Dispose();
+        _explorerMenu?.Dispose();
         if (_tray is not null)
         {
             _tray.Visible = false;

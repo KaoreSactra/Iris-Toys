@@ -4,7 +4,7 @@ Utilitários pequenos para o Windows num app só, na bandeja: apenas as funçõe
 
 ## Abrir
 
-- **Clique no ícone da bandeja** ou **Win+Shift+I**: seletor rápido (teclas 1 a 4: cor, régua, zonas, central).
+- **Clique no ícone da bandeja** ou **Win+Shift+I**: seletor rápido (teclas 1 a 5: cor, régua, zonas, renomear, central).
 - **Central** (abrir o app de novo, ou pelo menu da bandeja): um cartão por ferramenta, troca de layout, cores recentes e início com o Windows.
 
 ## Funções
@@ -33,6 +33,18 @@ Na janela dá para copiar em HEX, RGB, HSL, HSV ou CMYK, ver tons e combinaçõe
 - As setas andam um pixel.
 
 O seletor e a régua trabalham sobre uma foto do monitor onde o mouse está; Esc ou botão direito saem.
+
+### Iris Rename
+
+Renomeia vários arquivos e pastas de uma vez, com prévia. Para abrir com a seleção do Explorer:
+
+- **Win+Ctrl+Shift+R** (ou o seletor rápido) com a janela do Explorer na frente; na área de trabalho, use o menu.
+- **Botão direito > Renomear com Iris Rename**, depois de ligar "No menu do Explorer" na central. No Windows 11 fica em "Mostrar mais opções" (Shift+F10).
+- Arrastando para a janela.
+
+Busca texto ou expressão regular (grupos como `$1`), no nome, na extensão ou nos dois, e muda maiúsculas. Em "Trocar por", `{n}` numera, `{n:001}` numera a partir de 001 e `{data}` põe a data de modificação. Busca vazia troca o nome inteiro. O conteúdo das pastas só entra se for ligado (até 20.000 itens).
+
+Nomes inválidos ou repetidos bloqueiam o botão. Se um item falhar, os outros voltam ao nome antigo. **Desfazer** vale para a última vez, até fechar o app; o Ctrl+Z do Explorer não desfaz.
 
 ## Rodar e instalar
 
@@ -66,7 +78,7 @@ dotnet publish src/IrisToys -c Release -r win-x64 --self-contained true -p:Publi
 
 ## Estrutura
 
-Cada função fica na própria pasta em `src/IrisToys` (`Zones/`, `Colors/`, `Ruler/`; `Capture/` é a base das duas últimas e `Hub/` é a central, o seletor rápido e o menu). `App.xaml.cs` cuida da bandeja e liga as funções; `Updater.cs` busca e instala as versões novas.
+Cada função fica na própria pasta em `src/IrisToys` (`Zones/`, `Colors/`, `Ruler/`, `Rename/`; `Capture/` é a base do seletor de cores e da régua e `Hub/` é a central, o seletor rápido e o menu). `App.xaml.cs` cuida da bandeja e liga as funções; `Updater.cs` busca e instala as versões novas.
 
 ## Licença
 

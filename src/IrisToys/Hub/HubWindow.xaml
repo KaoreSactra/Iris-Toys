@@ -1,7 +1,7 @@
 <Window x:Class="IrisToys.HubWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Iris Toys" Width="980" SizeToContent="Height" ResizeMode="CanMinimize"
+        Title="Iris Toys" Width="1240" SizeToContent="Height" ResizeMode="CanMinimize"
         WindowStartupLocation="CenterScreen" Background="{StaticResource Bg}" Foreground="{StaticResource Text}">
     <StackPanel>
         <Border Padding="28,22">
@@ -25,6 +25,7 @@
 
         <Grid Margin="20,20,20,8">
             <Grid.ColumnDefinitions>
+                <ColumnDefinition/>
                 <ColumnDefinition/>
                 <ColumnDefinition/>
                 <ColumnDefinition/>
@@ -74,6 +75,22 @@
                             Click="Measure_Click" Margin="0"/>
                     <TextBlock Style="{StaticResource CardText}"
                                Text="Clique fixa a medida. Arraste para medir uma área. Teclas 1, 2 e 3 trocam o modo."/>
+                </DockPanel>
+            </Border>
+
+            <Border Grid.Column="3" Style="{StaticResource Card}">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top">
+                        <TextBlock Style="{StaticResource CardIcon}" Text="&#xE8AC;"/>
+                        <TextBlock Style="{StaticResource CardTitle}" Text="Iris Rename"/>
+                        <TextBlock Style="{StaticResource CardText}" x:Name="RenameHint"/>
+                    </StackPanel>
+                    <StackPanel DockPanel.Dock="Bottom">
+                        <CheckBox x:Name="ExplorerOn" Content="No menu do Explorer" Click="ExplorerOn_Click" Margin="0,0,0,12"/>
+                        <Button Content="Renomear arquivos" Style="{StaticResource Primary}" Click="Rename_Click" Margin="0"/>
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource CardText}"
+                               Text="Selecione no Explorer e use o atalho. Troca texto, numera e mostra a prévia antes."/>
                 </DockPanel>
             </Border>
         </Grid>

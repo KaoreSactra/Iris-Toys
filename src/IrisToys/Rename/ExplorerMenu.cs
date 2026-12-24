@@ -16,6 +16,8 @@ internal sealed class ExplorerMenu : IDisposable
     private const string ClassId = "{5C0F3B52-8E0B-4C2B-9D53-1B7A6E2F4A90}";
     private const string VerbKey = @"Software\Classes\AllFilesystemObjects\shell\IrisRename";
     private const string ServerKey = $@"Software\Classes\CLSID\{ClassId}";
+    private const string SettingsKey = @"Software\IrisToys";
+    private const string ChosenName = "ExplorerMenuChosen";
     private const string PackageName = "IrisToys.ExplorerMenu"; // Identity do AppxManifest.xml
     private const string PackagesKey =
         @"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages";
@@ -49,10 +51,27 @@ internal sealed class ExplorerMenu : IDisposable
         }
     }
 
+    /// <summary>Verdadeiro uma vez só, enquanto a opção nunca foi ligada nem desligada: o padrão é ligado.</summary>
+    public static bool NeverChosen
+    {
+        get
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(SettingsKey);
+            return key?.GetValue(ChosenName) is null;
+        }
+    }
+
+    private static void RememberChoice()
+    {
+        using var key = Registry.CurrentUser.CreateSubKey(SettingsKey);
+        key.SetValue(ChosenName, 1);
+    }
+
     /// <summary>Liga no menu novo do Windows 11; se o Windows recusar, liga no clássico.</summary>
     /// <returns>Aviso para o usuário, ou null se saiu como esperado.</returns>
     public static async Task<string?> EnableAsync()
     {
+        RememberChoice();
         using (var server = Registry.CurrentUser.CreateSubKey($@"{ServerKey}\LocalServer32"))
             server.SetValue(null, $"\"{Environment.ProcessPath}\"");
 
@@ -86,6 +105,7 @@ internal sealed class ExplorerMenu : IDisposable
     /// <returns>Motivo da falha, ou null.</returns>
     public static async Task<string?> DisableAsync()
     {
+        RememberChoice();
         string? failure = null;
         if (PackageRegistered())
         {
@@ -131,19 +151,13 @@ internal sealed class ExplorerMenu : IDisposable
         var folder = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "IrisToys", "ExplorerMenu");
         Directory.CreateDirectory(folder);
-        foreach (var name in new[] { "AppxManifest.xml", "IrisMenu.dll" })
+        foreach (var name in new[] { "AppxManifest.xml", "IrisMenu.dll", "logo.png" })
         {
             using var source = typeof(ExplorerMenu).Assembly.GetManifestResourceStream(name)!;
             using var memory = new MemoryStream();
             source.CopyTo(memory);
             WriteIfDifferent(Path.Combine(folder, name), memory.ToArray());
         }
-
-        using var icon = typeof(ExplorerMenu).Assembly.GetManifestResourceStream("IrisToys.ico")!;
-        using var bitmap = new System.Drawing.Icon(icon, 256, 256).ToBitmap();
-        using var png = new MemoryStream();
-        bitmap.Save(png, System.Drawing.Imaging.ImageFormat.Png);
-        WriteIfDifferent(Path.Combine(folder, "logo.png"), png.ToArray());
         return folder;
     }
 

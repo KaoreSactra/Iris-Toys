@@ -227,6 +227,19 @@ public partial class App : Application
             MessageBox.Show("O Windows não deixou o Iris Toys acompanhar as janelas.", "Iris Toys");
         if (firstRun) ShowHub();
         ScheduleUpdateChecks();
+        EnableExplorerMenuOnce();
+    }
+
+    /// <summary>Na primeira vez, põe o Iris Rename no menu do Explorer; depois vale a escolha feita na central.</summary>
+    private async void EnableExplorerMenuOnce()
+    {
+        // No "dotnet run" o item ficaria apontando para a versão de desenvolvimento.
+        if (!Updater.CanInstall || !ExplorerMenu.NeverChosen) return;
+        var notice = await ExplorerMenu.EnableAsync();
+        _hub?.Refresh();
+        _tray?.ShowBalloonTip(8000, "Iris Rename", notice is null
+            ? "Entrou no menu do Explorer. Se não aparecer: botão direito, Personalizar menu, Extensões de aplicativo, Iris Toys."
+            : "Entrou no menu do Explorer, em \"Mostrar mais opções\".", Forms.ToolTipIcon.Info);
     }
 
     private void CreateTray()

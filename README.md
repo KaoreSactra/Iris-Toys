@@ -39,7 +39,7 @@ O seletor e a régua trabalham sobre uma foto do monitor onde o mouse está; Esc
 Renomeia vários arquivos e pastas de uma vez, com prévia. Para abrir com a seleção do Explorer:
 
 - **Win+Ctrl+Shift+R** (ou o seletor rápido) com a janela do Explorer na frente; na área de trabalho, use o menu.
-- **Botão direito > Renomear com Iris Rename**, depois de ligar "No menu do Explorer" na central. Entra no menu novo do Windows 11 se o Modo de desenvolvedor do Windows estiver ligado, porque o pacote do item não é assinado; sem ele, fica em "Mostrar mais opções" (Shift+F10). Desligue a opção antes de apagar o app.
+- **Botão direito > Renomear com Iris Rename**, ligado na primeira abertura do app (a chave "No menu do Explorer" fica na central). Entra no menu novo do Windows 11 se o Modo de desenvolvedor do Windows estiver ligado, porque o pacote do item não é assinado; sem ele, fica em "Mostrar mais opções" (Shift+F10). Se não aparecer, ligue "Iris Toys" em Personalizar menu > Extensões de aplicativo. Desligue a opção antes de apagar o app.
 - Arrastando para a janela.
 
 Busca texto ou expressão regular (grupos como `$1`), no nome, na extensão ou nos dois, e muda maiúsculas. Em "Trocar por", `{n}` numera, `{n:001}` numera a partir de 001 e `{data}` põe a data de modificação. Busca vazia troca o nome inteiro. O conteúdo das pastas só entra se for ligado (até 20.000 itens).

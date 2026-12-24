@@ -39,7 +39,7 @@ O seletor e a régua trabalham sobre uma foto do monitor onde o mouse está; Esc
 Renomeia vários arquivos e pastas de uma vez, com prévia. Para abrir com a seleção do Explorer:
 
 - **Win+Ctrl+Shift+R** (ou o seletor rápido) com a janela do Explorer na frente; na área de trabalho, use o menu.
-- **Botão direito > Renomear com Iris Rename**, depois de ligar "No menu do Explorer" na central. No Windows 11 fica em "Mostrar mais opções" (Shift+F10).
+- **Botão direito > Renomear com Iris Rename**, depois de ligar "No menu do Explorer" na central. Entra no menu novo do Windows 11 se o Modo de desenvolvedor do Windows estiver ligado, porque o pacote do item não é assinado; sem ele, fica em "Mostrar mais opções" (Shift+F10). Desligue a opção antes de apagar o app.
 - Arrastando para a janela.
 
 Busca texto ou expressão regular (grupos como `$1`), no nome, na extensão ou nos dois, e muda maiúsculas. Em "Trocar por", `{n}` numera, `{n:001}` numera a partir de 001 e `{data}` põe a data de modificação. Busca vazia troca o nome inteiro. O conteúdo das pastas só entra se for ligado (até 20.000 itens).
@@ -78,7 +78,7 @@ dotnet publish src/IrisToys -c Release -r win-x64 --self-contained true -p:Publi
 
 ## Estrutura
 
-Cada função fica na própria pasta em `src/IrisToys` (`Zones/`, `Colors/`, `Ruler/`, `Rename/`; `Capture/` é a base do seletor de cores e da régua e `Hub/` é a central, o seletor rápido e o menu). `App.xaml.cs` cuida da bandeja e liga as funções; `Updater.cs` busca e instala as versões novas.
+Cada função fica na própria pasta em `src/IrisToys` (`Zones/`, `Colors/`, `Ruler/`, `Rename/`; `Capture/` é a base do seletor de cores e da régua e `Hub/` é a central, o seletor rápido e o menu). `src/IrisMenu` é a DLL (C++) do menu novo do Windows 11, já compilada no repositório e embutida no exe; `scripts/build-menu.ps1` a refaz. `App.xaml.cs` cuida da bandeja e liga as funções; `Updater.cs` busca e instala as versões novas.
 
 ## Licença
 

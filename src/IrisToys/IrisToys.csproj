@@ -24,6 +24,9 @@
   <ItemGroup>
     <Resource Include="Assets\Fonts\Marcellus-Regular.ttf" />
     <EmbeddedResource Include="Assets\IrisToys.ico" LogicalName="IrisToys.ico" />
+    <!-- Item do Iris Rename no menu novo do Windows 11 (scripts/build-menu.ps1) -->
+    <EmbeddedResource Include="..\IrisMenu\AppxManifest.xml" LogicalName="AppxManifest.xml" />
+    <EmbeddedResource Include="..\IrisMenu\IrisMenu.dll" LogicalName="IrisMenu.dll" />
   </ItemGroup>
 
 </Project>

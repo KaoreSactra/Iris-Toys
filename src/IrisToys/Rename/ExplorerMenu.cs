@@ -1,4 +1,8 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using System.IO;
 using System.Runtime.InteropServices;
+using System.Text;
 using Microsoft.Win32;
 
 namespace IrisToys;
@@ -12,6 +16,9 @@ internal sealed class ExplorerMenu : IDisposable
     private const string ClassId = "{5C0F3B52-8E0B-4C2B-9D53-1B7A6E2F4A90}";
     private const string VerbKey = @"Software\Classes\AllFilesystemObjects\shell\IrisRename";
     private const string ServerKey = $@"Software\Classes\CLSID\{ClassId}";
+    private const string PackageName = "IrisToys.ExplorerMenu"; // Identity do AppxManifest.xml
+    private const string PackagesKey =
+        @"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages";
     private const uint CLSCTX_LOCAL_SERVER = 4;
     private const uint REGCLS_MULTIPLEUSE = 1;
     private const int SHCNE_ASSOCCHANGED = 0x08000000;
@@ -38,29 +45,141 @@ internal sealed class ExplorerMenu : IDisposable
         get
         {
             using var key = Registry.CurrentUser.OpenSubKey(VerbKey);
-            return key is not null;
-        }
-        set
-        {
-            if (value)
-            {
-                using (var server = Registry.CurrentUser.CreateSubKey($@"{ServerKey}\LocalServer32"))
-                    server.SetValue(null, $"\"{Environment.ProcessPath}\"");
-                using var verb = Registry.CurrentUser.CreateSubKey(VerbKey);
-                verb.SetValue("MUIVerb", "Renomear com Iris Rename");
-                verb.SetValue("Icon", $"\"{Environment.ProcessPath}\"");
-                verb.SetValue("MultiSelectModel", "Player"); // sem isto some com mais de 15 itens
-                using var command = verb.CreateSubKey("command");
-                command.SetValue("DelegateExecute", ClassId);
-            }
-            else
-            {
-                Registry.CurrentUser.DeleteSubKeyTree(VerbKey, false);
-                Registry.CurrentUser.DeleteSubKeyTree(ServerKey, false);
-            }
-            SHChangeNotify(SHCNE_ASSOCCHANGED, 0, IntPtr.Zero, IntPtr.Zero);
+            return key is not null || PackageRegistered();
         }
     }
+
+    /// <summary>Liga no menu novo do Windows 11; se o Windows recusar, liga no clássico.</summary>
+    /// <returns>Aviso para o usuário, ou null se saiu como esperado.</returns>
+    public static async Task<string?> EnableAsync()
+    {
+        using (var server = Registry.CurrentUser.CreateSubKey($@"{ServerKey}\LocalServer32"))
+            server.SetValue(null, $"\"{Environment.ProcessPath}\"");
+
+        string? failure;
+        try
+        {
+            var folder = ExtractPackage();
+            // Sem certificado, o Windows só registra o pacote com o Modo de desenvolvedor ligado.
+            failure = await RunPowerShell(
+                $"Add-AppxPackage -Register {Quote(Path.Combine(folder, "AppxManifest.xml"))} -ExternalLocation {Quote(folder)}");
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or Win32Exception)
+        {
+            failure = e.Message;
+        }
+
+        if (failure is null && PackageRegistered())
+        {
+            RemoveClassicVerb(); // o pacote já aparece nos dois menus
+            NotifyShell();
+            return null;
+        }
+
+        AddClassicVerb();
+        NotifyShell();
+        return "O item ficou só em \"Mostrar mais opções\". Para entrar no menu novo do Windows 11, o Windows precisa estar "
+               + "com o Modo de desenvolvedor ligado (Configurações). Depois, desligue e ligue esta opção."
+               + (string.IsNullOrWhiteSpace(failure) ? "" : $"\n\nResposta do Windows: {failure}");
+    }
+
+    /// <returns>Motivo da falha, ou null.</returns>
+    public static async Task<string?> DisableAsync()
+    {
+        string? failure = null;
+        if (PackageRegistered())
+        {
+            try
+            {
+                failure = await RunPowerShell($"Get-AppxPackage {PackageName} | Remove-AppxPackage");
+            }
+            catch (Exception e) when (e is IOException or Win32Exception)
+            {
+                failure = e.Message;
+            }
+        }
+        RemoveClassicVerb();
+        // Com o pacote ainda lá, o item precisa continuar funcionando.
+        if (!PackageRegistered()) Registry.CurrentUser.DeleteSubKeyTree(ServerKey, false);
+        NotifyShell();
+        return failure is null ? null : $"Não consegui tirar o item do menu.\n{failure}";
+    }
+
+    private static void AddClassicVerb()
+    {
+        using var verb = Registry.CurrentUser.CreateSubKey(VerbKey);
+        verb.SetValue("MUIVerb", "Renomear com Iris Rename");
+        verb.SetValue("Icon", $"\"{Environment.ProcessPath}\"");
+        verb.SetValue("MultiSelectModel", "Player"); // sem isto some com mais de 15 itens
+        using var command = verb.CreateSubKey("command");
+        command.SetValue("DelegateExecute", ClassId);
+    }
+
+    private static void RemoveClassicVerb() => Registry.CurrentUser.DeleteSubKeyTree(VerbKey, false);
+
+    private static void NotifyShell() => SHChangeNotify(SHCNE_ASSOCCHANGED, 0, IntPtr.Zero, IntPtr.Zero);
+
+    private static bool PackageRegistered()
+    {
+        using var packages = Registry.CurrentUser.OpenSubKey(PackagesKey);
+        return packages?.GetSubKeyNames().Any(n => n.StartsWith(PackageName + "_", StringComparison.OrdinalIgnoreCase)) == true;
+    }
+
+    /// <summary>Grava o pacote embutido no exe. A pasta tem de continuar lá enquanto o item estiver ligado.</summary>
+    private static string ExtractPackage()
+    {
+        var folder = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "IrisToys", "ExplorerMenu");
+        Directory.CreateDirectory(folder);
+        foreach (var name in new[] { "AppxManifest.xml", "IrisMenu.dll" })
+        {
+            using var source = typeof(ExplorerMenu).Assembly.GetManifestResourceStream(name)!;
+            using var memory = new MemoryStream();
+            source.CopyTo(memory);
+            WriteIfDifferent(Path.Combine(folder, name), memory.ToArray());
+        }
+
+        using var icon = typeof(ExplorerMenu).Assembly.GetManifestResourceStream("IrisToys.ico")!;
+        using var bitmap = new System.Drawing.Icon(icon, 256, 256).ToBitmap();
+        using var png = new MemoryStream();
+        bitmap.Save(png, System.Drawing.Imaging.ImageFormat.Png);
+        WriteIfDifferent(Path.Combine(folder, "logo.png"), png.ToArray());
+        return folder;
+    }
+
+    // A DLL igual pode estar em uso pelo Explorer; regravar daria erro à toa.
+    private static void WriteIfDifferent(string path, byte[] content)
+    {
+        if (!File.Exists(path) || !File.ReadAllBytes(path).AsSpan().SequenceEqual(content)) File.WriteAllBytes(path, content);
+    }
+
+    /// <returns>Mensagem de erro, ou null se deu certo.</returns>
+    private static async Task<string?> RunPowerShell(string command)
+    {
+        var script = "$ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'; "
+                     + "[Console]::OutputEncoding=[Text.Encoding]::UTF8; "
+                     + $"try {{ {command} }} catch {{ [Console]::Out.Write($_.Exception.Message); exit 1 }}";
+        var start = new ProcessStartInfo(
+            Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe"))
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            StandardOutputEncoding = Encoding.UTF8,
+        };
+        start.ArgumentList.Add("-NoProfile");
+        start.ArgumentList.Add("-NonInteractive");
+        start.ArgumentList.Add("-EncodedCommand");
+        start.ArgumentList.Add(Convert.ToBase64String(Encoding.Unicode.GetBytes(script)));
+        start.Environment.Remove("PSModulePath"); // aberto por um PowerShell 7, herdaria módulos incompatíveis
+
+        using var process = Process.Start(start)!;
+        var output = await process.StandardOutput.ReadToEndAsync();
+        await process.WaitForExitAsync();
+        return process.ExitCode == 0 ? null : output.Trim();
+    }
+
+    private static string Quote(string text) => $"'{text.Replace("'", "''")}'";
 
     [DllImport("ole32.dll")]
     private static extern int CoRegisterClassObject(ref Guid id, [MarshalAs(UnmanagedType.Interface)] IClassFactory factory,

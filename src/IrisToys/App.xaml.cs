@@ -28,6 +28,9 @@ public partial class App : Application
     private bool _quickHotkey;
     private HubWindow? _hub;
     private QuickBar? _quick;
+    private Update? _update;
+    private bool _updating;
+    private DispatcherTimer? _updateTimer;
 
     // ----- o que a central e o seletor rápido usam -----
 
@@ -76,9 +79,113 @@ public partial class App : Application
         _quick.Open();
     }
 
+    // ----- atualização pelos releases do GitHub -----
+
+    internal string UpdateStatus { get; private set; } = $"Versão {Updater.Current}";
+    internal string UpdateAction => _update is null ? "Procurar atualização" : $"Atualizar para {_update.Version}";
+    internal bool CanUpdate => Updater.CanInstall && !_updating;
+
+    /// <summary>Procura uma versão nova; se já achou uma, baixa, instala e reabre o app.</summary>
+    internal async void RunUpdate()
+    {
+        if (!CanUpdate) return;
+        if (_update is null) await CheckUpdate(silent: false);
+        else await InstallUpdate(_update);
+    }
+
+    private async Task CheckUpdate(bool silent)
+    {
+        if (!CanUpdate) return;
+        _updating = true;
+        if (!silent) SetUpdateStatus("Procurando atualização…");
+        try
+        {
+            var known = _update?.Version;
+            _update = await Updater.CheckAsync();
+            _updating = false;
+            SetUpdateStatus(_update is null
+                ? $"Versão {Updater.Current} (a mais recente)"
+                : $"Versão {Updater.Current} · {_update.Version} disponível");
+            if (silent && _update is not null && _update.Version != known)
+                _tray?.ShowBalloonTip(6000, "Iris Toys",
+                    $"Versão {_update.Version} disponível. Atualize pela central ou pelo menu da bandeja.",
+                    Forms.ToolTipIcon.Info);
+        }
+        catch (Exception e)
+        {
+            _updating = false;
+            // Sem internet na checagem automática não é motivo para incomodar.
+            if (!silent) UpdateFailed("Não consegui procurar atualização.", e);
+        }
+    }
+
+    private async Task InstallUpdate(Update update)
+    {
+        if (EditorBlocksUpdate()) return;
+        _updating = true;
+        SetUpdateStatus($"Baixando a versão {update.Version}…");
+        try
+        {
+            var file = await Updater.DownloadAsync(update);
+            if (EditorBlocksUpdate()) // aberto durante o download
+            {
+                _updating = false;
+                SetUpdateStatus($"Versão {Updater.Current} · {update.Version} disponível");
+                return;
+            }
+            Updater.StartInstall(file);
+            Shutdown();
+        }
+        catch (Exception e)
+        {
+            _updating = false;
+            UpdateFailed("Não consegui baixar a atualização.", e);
+        }
+    }
+
+    private bool EditorBlocksUpdate()
+    {
+        if (_editor is null) return false;
+        MessageBox.Show("Salve e feche o editor de layouts antes de atualizar.", "Iris Toys");
+        return true;
+    }
+
+    private void UpdateFailed(string message, Exception e)
+    {
+        SetUpdateStatus($"Versão {Updater.Current}");
+        MessageBox.Show($"{message}\n{e.Message}", "Iris Toys");
+    }
+
+    private void SetUpdateStatus(string status)
+    {
+        UpdateStatus = status;
+        _hub?.RefreshUpdate();
+    }
+
+    /// <summary>Procura pouco depois de abrir e uma vez por dia; só avisa, quem instala é o usuário.</summary>
+    private void ScheduleUpdateChecks()
+    {
+        if (!Updater.CanInstall) return;
+        _updateTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(15) };
+        _updateTimer.Tick += async (_, _) =>
+        {
+            _updateTimer.Interval = TimeSpan.FromDays(1);
+            if (!_updating) Updater.CleanUp();
+            await CheckUpdate(silent: true);
+        };
+        _updateTimer.Start();
+    }
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+
+        if (Updater.TryInstall(e.Args, out var updateError))
+        {
+            if (updateError is not null) MessageBox.Show(updateError, "Iris Toys");
+            Shutdown();
+            return;
+        }
 
         _mutex = new Mutex(true, @"Local\IrisToys", out var first);
         _openRequest = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\IrisToys.Open");
@@ -109,6 +216,7 @@ public partial class App : Application
         if (!_watcher.Active)
             MessageBox.Show("O Windows não deixou o Iris Toys acompanhar as janelas.", "Iris Toys");
         if (firstRun) ShowHub();
+        ScheduleUpdateChecks();
     }
 
     private void CreateTray()
@@ -174,6 +282,11 @@ public partial class App : Application
         var startup = new Forms.ToolStripMenuItem("Iniciar com o Windows") { Checked = StartsWithWindows() };
         startup.Click += (_, _) => SetStartWithWindows(!StartsWithWindows());
         menu.Items.Add(startup);
+        menu.Items.Add(new Forms.ToolStripMenuItem(UpdateAction, null, (_, _) =>
+        {
+            ShowHub(); // o andamento aparece na central
+            RunUpdate();
+        }) { Enabled = CanUpdate });
         menu.Items.Add("Sair", null, (_, _) => Shutdown());
     }
 

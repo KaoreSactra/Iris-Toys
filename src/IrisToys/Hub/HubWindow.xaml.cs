@@ -27,6 +27,7 @@ public partial class HubWindow : Window
         RulerHint.Text = Hint(_app.RulerShortcut, "Meça qualquer coisa na tela.");
         ZonesOn.IsChecked = !_app.ZonesPaused;
         Startup.IsChecked = App.StartsWithWindows();
+        RefreshUpdate();
 
         LayoutChips.Children.Clear();
         foreach (var layout in _app.Zones.Layouts)
@@ -69,6 +70,13 @@ public partial class HubWindow : Window
         }
     }
 
+    public void RefreshUpdate()
+    {
+        UpdateText.Text = _app.UpdateStatus;
+        UpdateButton.Content = _app.UpdateAction;
+        UpdateButton.IsEnabled = _app.CanUpdate;
+    }
+
     // As ferramentas de tela fecham a central para ela não sair na foto.
     private void Pick_Click(object sender, RoutedEventArgs e)
     {
@@ -86,5 +94,6 @@ public partial class HubWindow : Window
     private void Palettes_Click(object sender, RoutedEventArgs e) => _app.ShowColors();
     private void EditZones_Click(object sender, RoutedEventArgs e) => _app.OpenEditor();
     private void ZonesOn_Click(object sender, RoutedEventArgs e) => _app.ZonesPaused = ZonesOn.IsChecked != true;
+    private void Update_Click(object sender, RoutedEventArgs e) => _app.RunUpdate();
     private void Startup_Click(object sender, RoutedEventArgs e) => App.SetStartWithWindows(Startup.IsChecked == true);
 }

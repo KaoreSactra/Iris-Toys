@@ -78,6 +78,11 @@
             </Border>
         </Grid>
 
-        <CheckBox x:Name="Startup" Content="Iniciar com o Windows" Click="Startup_Click" Margin="28,8,28,20"/>
+        <DockPanel Margin="28,8,28,20">
+            <Button x:Name="UpdateButton" DockPanel.Dock="Right" Margin="12,0,0,0" Click="Update_Click"/>
+            <TextBlock x:Name="UpdateText" DockPanel.Dock="Right" VerticalAlignment="Center" FontSize="12"
+                       Foreground="{StaticResource Muted}"/>
+            <CheckBox x:Name="Startup" Content="Iniciar com o Windows" Click="Startup_Click" VerticalAlignment="Center"/>
+        </DockPanel>
     </StackPanel>
 </Window>

@@ -48,9 +48,25 @@ dotnet run --project src/IrisToys
 
 Instala em `%LOCALAPPDATA%\Programs\IrisToys`, cria o atalho no Menu Iniciar e liga o início com o Windows (use `-NoStartup` para não ligar). As configurações das zonas ficam em `%APPDATA%\IrisToys\zones.json`.
 
+## Atualizar
+
+O app consulta o [último release](https://github.com/KaoreSactra/Iris-Toys/releases/latest) pouco depois de abrir e uma vez por dia. Se houver versão nova, avisa; o botão na central (ou o item no menu da bandeja) baixa, confere o SHA-256, troca o executável e reabre o app. A variante (leve ou completa) é mantida. No `dotnet run` a atualização fica desligada.
+
+Para uma versão nova chegar aos instalados:
+
+1. Suba o `<Version>` em `src/IrisToys/IrisToys.csproj`; a tag do release tem de ser a mesma, com `v` na frente (ex.: `v0.3.0`).
+2. Gere os dois executáveis:
+
+```powershell
+dotnet publish src/IrisToys -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o publish/leve
+dotnet publish src/IrisToys -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o publish/completo
+```
+
+3. Anexe ao release com estes nomes exatos: `IrisToys.exe` (leve) e `IrisToys-completo.exe` (completo, renomeado).
+
 ## Estrutura
 
-Cada função fica na própria pasta em `src/IrisToys` (`Zones/`, `Colors/`, `Ruler/`; `Capture/` é a base das duas últimas e `Hub/` é a central, o seletor rápido e o menu). `App.xaml.cs` cuida da bandeja e liga as funções.
+Cada função fica na própria pasta em `src/IrisToys` (`Zones/`, `Colors/`, `Ruler/`; `Capture/` é a base das duas últimas e `Hub/` é a central, o seletor rápido e o menu). `App.xaml.cs` cuida da bandeja e liga as funções; `Updater.cs` busca e instala as versões novas.
 
 ## Licença
 
